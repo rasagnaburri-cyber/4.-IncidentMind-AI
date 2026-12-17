@@ -1,0 +1,53 @@
+[
+  {
+    "sample_id": "demo-db-timeout-1",
+    "scenario_role": "Demo Step 1: Initial Database Connection Timeout",
+    "title": "PostgreSQL connection pool timeout in checkout-service",
+    "service_name": "checkout-service",
+    "severity": "critical",
+    "timestamp": "2026-12-16T09:15:00Z",
+    "description": "Checkout API pods started returning HTTP 503 errors during morning traffic ramp-up. Database CPU and disk IOPS on primary RDS instance remain below 35%, yet application workers time out waiting to acquire a connection from the pool.",
+    "error_logs": "2026-12-16T09:14:52.418Z ERROR [checkout-worker-14] db.pool.ConnectionManager - TimeoutError: Pool exhausted; could not acquire PostgreSQL connection within 1500ms (active=5, idle=0, max_pool_size=5, waiting=48)\n2026-12-16T09:14:53.004Z WARN  [checkout-worker-14] api.middleware.ErrorHandler - Request POST /api/v1/orders failed with status=503 reason=DB_CONNECTION_TIMEOUT",
+    "stack_trace": "Traceback (most recent call last):\n  File \"/app/services/order_repository.py\", line 84, in create_order\n    async with self.pool.acquire(timeout=1.5) as conn:\n  File \"/usr/local/lib/python3.12/site-packages/asyncpg/pool.py\", line 922, in _acquire\n    return await asyncio.wait_for(self._do_acquire(timeout), timeout)\nasyncio.exceptions.TimeoutError: Connection pool acquisition timed out after 1.50s (max_size=5)",
+    "suggested_feedback_demo": {
+      "worked": true,
+      "actual_root_cause": "Incorrect connection pool configuration: max_pool_size was left at default 5 with a 1500ms acquire timeout, causing connection starvation under 45+ concurrent checkout requests.",
+      "resolution_steps": "Updated DB_POOL_MAX_SIZE from 5 to 30 and DB_POOL_ACQUIRE_TIMEOUT_MS from 1500 to 5000, enabled idle connection reaping, validated connection count against RDS max_connections in staging, and performed a rolling restart of checkout-service.",
+      "post_mortem_notes": "Verified p99 checkout latency dropped back below 180ms and pool wait queue cleared to 0. Added alert when pool utilization exceeds 75%.",
+      "resolved_by": "sre-oncall"
+    }
+  },
+  {
+    "sample_id": "demo-db-timeout-2",
+    "scenario_role": "Demo Step 2: Recurring Database Connection Timeout (Tests Hindsight Recall)",
+    "title": "Database connection timeout errors on order-checkout-api after deployment",
+    "service_name": "checkout-service",
+    "severity": "critical",
+    "timestamp": "2026-12-17T10:30:00Z",
+    "description": "Following a Helm chart config refresh on checkout-service, multiple pods are logging PostgreSQL connection acquisition timeouts and failing customer order submissions with 503 Service Unavailable.",
+    "error_logs": "2026-12-17T10:29:41.112Z ERROR [checkout-pod-7b9d] db.pool.ConnectionManager - TimeoutError: Failed to acquire PostgreSQL connection from pool within 1500ms (active=5, idle=0, queued=62)\n2026-12-17T10:29:41.519Z ERROR [checkout-pod-7b9d] routes.orders - Order persistence aborted: connection pool saturated",
+    "stack_trace": "Traceback (most recent call last):\n  File \"/app/services/order_repository.py\", line 84, in create_order\n    async with self.pool.acquire(timeout=1.5) as conn:\n  File \"/usr/local/lib/python3.12/site-packages/asyncpg/pool.py\", line 922, in _acquire\n    return await asyncio.wait_for(self._do_acquire(timeout), timeout)\nasyncio.exceptions.TimeoutError: Timed out waiting for available database connection in pool"
+  },
+  {
+    "sample_id": "sample-redis-eviction",
+    "scenario_role": "Additional Sample: Cache Eviction & Auth Latency",
+    "title": "Redis OOM command not allowed & session lookup failures in auth-service",
+    "service_name": "auth-service",
+    "severity": "high",
+    "timestamp": "2026-12-15T14:22:00Z",
+    "description": "Users are being unexpectedly logged out and token validation latency spiked from 8ms to 1200ms after marketing email campaign launch.",
+    "error_logs": "2026-12-15T14:21:10.901Z ERROR [auth-api-3] cache.redis_client - ResponseError: OOM command not allowed when used memory > 'maxmemory'\n2026-12-15T14:21:12.044Z WARN [auth-api-3] auth.session_store - Fallback to primary DB for session token validation",
+    "stack_trace": "redis.exceptions.ResponseError: OOM command not allowed when used memory > 'maxmemory'.\n  at auth/session_store.py:119 in save_refresh_token\n  at api/v1/auth.py:67 in refresh_session"
+  },
+  {
+    "sample_id": "sample-kafka-lag",
+    "scenario_role": "Additional Sample: Kafka Consumer Rebalance Loop",
+    "title": "Continuous Kafka consumer group rebalance storm in billing-worker",
+    "service_name": "billing-worker",
+    "severity": "medium",
+    "timestamp": "2026-12-14T19:05:00Z",
+    "description": "Invoice generation events are delayed by 25 minutes. Consumer group billing-invoices-cg is repeatedly rebalancing every 45 seconds.",
+    "error_logs": "2026-12-14T19:04:18.332Z WARN [kafka-coordinator] ConsumerCoordinator - Member billing-worker-2 missed poll interval (max.poll.interval.ms=300000 exceeded), kicking from group\n2026-12-14T19:04:19.105Z ERROR [billing-worker-2] processor.invoice - CommitFailedException: Offset commit cannot be completed since consumer is no longer part of the group",
+    "stack_trace": "kafka.errors.CommitFailedError: CommitFailedError: Commit cannot be completed since the group has already rebalanced and assigned the partitions to another member.\n  at workers/invoice_consumer.py:142 in process_batch"
+  }
+]
