@@ -8,15 +8,15 @@ IncidentMind AI helps software engineering and DevOps teams diagnose and resolve
 
 ## Core Capabilities
 
-- **Structured Incident Submission**: Submit incident title, description, service name, severity, timestamp, error logs, and stack traces—or load realistic sample incidents with one click.
-- **Hindsight Persistent Memory**: Automatically retains incidents, extracted entities, root causes, and verified post-mortem feedback in a Hindsight Memory Bank (`incidentmind-incidents`). Memory persists across backend restarts.
-- **Historical Context Recall (`arecall`)**: Before running LLM analysis, retrieves matching historical incidents using Hindsight's semantic, keyword (BM25), graph, and temporal search.
-- **Groq LLM Incident Analysis**: Analyzes current telemetry alongside retrieved Hindsight memories to generate plain-English summaries, technical findings, ranked root-cause hypotheses, and human-verified troubleshooting steps.
-- **Honest Uncertainty & Safety**: Displays confidence scores and explicit uncertainty disclaimers, never guarantees a historical fix will work, and never auto-executes production fixes.
-- **Continuous Learning Loop**: Engineers mark whether suggested solutions worked or failed, persisting actual root causes and verified resolutions back into Hindsight.
-- **Memory Insights & Reflection (`areflect`)**: Inspect stored Hindsight memory units, extracted entities, tags, bank stats, and ask natural-language questions across accumulated incident history.
+- **Structured Incident Submission:** Submit incident title, description, service name, severity, timestamps, error logs, and stack traces.
+- **Hindsight Persistent Memory:** Stores incident reports and resolution feedback in the `incidentmind-incidents` memory bank. Data persists across backend restarts.
+- **Historical Incident Recall (`arecall`):** Retrieves similar historical incidents before AI analysis, helping the agent use previous incident context.
+- **Groq LLM Incident Analysis:** Analyzes current incident information and recalled memories to generate summaries, root-cause hypotheses, and troubleshooting recommendations.
+- **Human-Verified Feedback Loop:** Engineers record whether recommendations worked, along with actual root causes and resolution details. Feedback is persisted in Hindsight.
+- **Memory Insights:** Displays stored memory units, incident history, tags, and memory-bank statistics.
+- **Safety-First Recommendations:** Provides confidence estimates and uncertainty disclaimers. Never automatically executes production changes.
 
----
+**Current implementation note:** Hindsight is configured in chunk-retention mode for reliable text persistence. Advanced graph, temporal, and automatic fact-extraction capabilities are not enabled in the current demo configuration.
 
 ## Project Structure
 
