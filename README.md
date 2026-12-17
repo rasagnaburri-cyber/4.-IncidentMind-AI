@@ -2,9 +2,9 @@
 
 **AI-Powered Incident Response Agent Using Hindsight Persistent Memory & Groq LLM**
 
-IncidentMind AI helps software engineering and DevOps teams diagnose and resolve recurring production incidents faster. Instead of stateless chatbot responses or plain chat logs, IncidentMind AI uses **Hindsight** (`hindsight-client`) as its persistent agent memory layer and **Groq** (`openai/gpt-oss-120b` / `qwen/qwen3-32b`) for structured root-cause analysis.
+IncidentMind AI helps software engineering and DevOps teams diagnose and resolve recurring production incidents faster. It combines Hindsight persistent memory with Groq-powered LLM analysis to learn from previous incidents and their recorded resolutions.
 
----
+Instead of relying only on stateless chatbot responses, IncidentMind retrieves historical incident context, analyzes current logs, and provides recommendations informed by previous incident experiences.
 
 ## Core Capabilities
 
@@ -16,37 +16,49 @@ IncidentMind AI helps software engineering and DevOps teams diagnose and resolve
 - **Memory Insights:** Displays stored memory units, incident history, tags, and memory-bank statistics.
 - **Safety-First Recommendations:** Provides confidence estimates and uncertainty disclaimers. Never automatically executes production changes.
 
-**Current implementation note:** Hindsight is configured in chunk-retention mode for reliable text persistence. Advanced graph, temporal, and automatic fact-extraction capabilities are not enabled in the current demo configuration.
+**Current implementation note:** Hindsight is configured in chunk-retention mode for reliable text persistence. Advanced graph retrieval, temporal retrieval, and automatic fact extraction are not enabled in the current demo configuration.
+
+## Tech Stack
+
+| Component | Technology |
+|---|---|
+| Frontend | React, Vite, Tailwind CSS |
+| Backend | Python, FastAPI |
+| LLM | Groq API |
+| Primary model | `openai/gpt-oss-120b` |
+| Fallback model | `qwen/qwen3-32b` |
+| Persistent memory | Hindsight |
+| API documentation | FastAPI Swagger UI |
 
 ## Project Structure
 
 ```text
 IncidentMind-AI/
-├── .env.example                    # Environment configuration template
+├── .env.example
 ├── .gitignore
 ├── README.md
 ├── docs/
-│   ├── ARCHITECTURE.md             # System architecture, Hindsight lifecycle & workflow
-│   └── API.md                      # REST API documentation & schemas
+│   ├── ARCHITECTURE.md
+│   └── API.md
 ├── sample_data/
-│   └── incidents.json              # Sample incidents (including 2-step DB timeout demo)
+│   └── incidents.json
 ├── backend/
 │   ├── requirements.txt
 │   ├── pytest.ini
 │   ├── app/
-│   │   ├── main.py                 # FastAPI entrypoint, CORS, lifespan bank init
-│   │   ├── config.py               # Typed Pydantic settings (.env)
-│   │   ├── dependencies.py         # FastAPI dependency providers
+│   │   ├── main.py
+│   │   ├── config.py
+│   │   ├── dependencies.py
 │   │   ├── models/
-│   │   │   └── incident.py         # Request/response Pydantic models
+│   │   │   └── incident.py
 │   │   ├── services/
-│   │   │   ├── hindsight_service.py # Official Hindsight Python SDK wrapper
-│   │   │   ├── groq_service.py     # AsyncGroq LLM integration
-│   │   │   └── incident_agent.py   # 10-step incident workflow orchestrator
+│   │   │   ├── hindsight_service.py
+│   │   │   ├── groq_service.py
+│   │   │   └── incident_agent.py
 │   │   └── routers/
-│   │       ├── health.py           # GET /api/health
-│   │       ├── incidents.py        # /api/incidents endpoints
-│   │       └── memory.py           # /api/memory/insights & /api/memory/reflect
+│   │       ├── health.py
+│   │       ├── incidents.py
+│   │       └── memory.py
 │   └── tests/
 │       ├── test_api_workflow.py
 │       ├── test_groq_service.py
@@ -60,7 +72,8 @@ IncidentMind-AI/
     └── src/
         ├── App.jsx
         ├── index.css
-        ├── api/client.js
+        ├── api/
+        │   └── client.js
         ├── components/
         │   ├── Layout.jsx
         │   ├── SeverityBadge.jsx
@@ -77,89 +90,190 @@ IncidentMind-AI/
             └── MemoryInsightsPage.jsx
 ```
 
----
-
 ## Setup & Installation
 
 ### Prerequisites
 
-- **Python 3.11+** (tested with Python 3.14)
-- **Node.js 20+** and **npm**
-- **Groq API Key** ([console.groq.com](https://console.groq.com/keys))
-- **Hindsight Server** (choose one):
-  - **Self-hosted via Docker** (recommended for local persistent demos):
-    ```bash
-    docker run --rm -it -p 8888:8888 -p 9999:9999 \
-      -e HINDSIGHT_API_LLM_PROVIDER=groq \
-      -e HINDSIGHT_API_LLM_API_KEY=$GROQ_API_KEY \
-      -e HINDSIGHT_API_LLM_MODEL=openai/gpt-oss-120b \
-      -v $HOME/.hindsight-pg0:/home/hindsight/.pg0 \
-      ghcr.io/vectorize-io/hindsight:latest
-    ```
-  - **Hindsight Cloud**: Set `HINDSIGHT_BASE_URL=https://api.hindsight.vectorize.io` and `HINDSIGHT_API_KEY=<your-key>` in `.env`.
+- Python 3.11+
+- Node.js 20+ and npm
+- Groq API key: https://console.groq.com/keys
+- Docker Desktop
+- Hindsight server
 
-### 1. Configure Environment Variables
+### 1. Clone the Repository
 
-Copy `.env.example` to `.env` in the repository root and add your credentials:
+```bash
+git clone https://github.com/rasagnaburri-cyber/4.-IncidentMind-AI.git
+cd 4.-IncidentMind-AI
+```
 
+### 2. Configure Environment Variables
+
+Copy the example environment file:
+
+**Windows PowerShell**
+```powershell
+Copy-Item .env.example .env
+```
+
+**Linux / macOS**
 ```bash
 cp .env.example .env
 ```
 
-Edit `.env`:
+Open `.env` and configure your credentials:
+
 ```env
-GROQ_API_KEY=gsk_your_real_groq_api_key
+GROQ_API_KEY=your_groq_api_key
 GROQ_MODEL=openai/gpt-oss-120b
 GROQ_FALLBACK_MODEL=qwen/qwen3-32b
+GROQ_TIMEOUT_SECONDS=60
 
 HINDSIGHT_BASE_URL=http://localhost:8888
 HINDSIGHT_API_KEY=
 HINDSIGHT_BANK_ID=incidentmind-incidents
+HINDSIGHT_TIMEOUT_SECONDS=60
+
+APP_ENV=development
+LOG_LEVEL=INFO
+BACKEND_HOST=0.0.0.0
+BACKEND_PORT=8000
+CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
 ```
 
-### 2. Start the Backend (FastAPI)
+Never commit your `.env` file or expose API keys in frontend code.
+
+### 3. Start Hindsight
+
+Start a self-hosted Hindsight server using Docker:
 
 ```bash
+docker run --rm -it \
+  -p 8888:8888 \
+  -p 9999:9999 \
+  -e HINDSIGHT_API_LLM_PROVIDER=groq \
+  -e HINDSIGHT_API_LLM_API_KEY="$GROQ_API_KEY" \
+  -e HINDSIGHT_API_LLM_MODEL=openai/gpt-oss-120b \
+  -v "$HOME/.hindsight-pg0:/home/hindsight/.pg0" \
+  ghcr.io/vectorize-io/hindsight:latest
+```
+
+For Windows PowerShell, use the following command after setting `$env:GROQ_API_KEY` from your `.env` value:
+
+```powershell
+docker run --rm -it `
+  -p 8888:8888 `
+  -p 9999:9999 `
+  -e HINDSIGHT_API_LLM_PROVIDER=groq `
+  -e HINDSIGHT_API_LLM_API_KEY="$env:GROQ_API_KEY" `
+  -e HINDSIGHT_API_LLM_MODEL=openai/gpt-oss-120b `
+  -v "$HOME/.hindsight-pg0:/home/hindsight/.pg0" `
+  ghcr.io/vectorize-io/hindsight:latest
+```
+
+Alternatively, use Hindsight Cloud by configuring its URL and API key in `.env`.
+
+### 4. Start the Backend
+
+Open a new terminal:
+
+```powershell
 cd backend
 python -m venv .venv
-# Windows PowerShell: .venv\Scripts\Activate.ps1
-# macOS/Linux: source .venv/bin/activate
+.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 
-FastAPI interactive docs will be available at `http://localhost:8000/docs`.
+Backend API:
 
-### 3. Start the Frontend (React + Vite + Tailwind)
+`http://localhost:8000`
 
-```bash
+Interactive API documentation:
+
+`http://localhost:8000/docs`
+
+### 5. Start the Frontend
+
+Open another terminal:
+
+```powershell
 cd frontend
 npm install
 npm run dev
 ```
 
-Open `http://localhost:5173` in your browser. Vite proxies `/api/*` requests directly to `http://127.0.0.1:8000`.
+Open the application:
 
----
+`http://localhost:5173`
 
-## Live Hackathon Demo Scenario (Database Connection Timeout)
+The frontend communicates with the FastAPI backend through the configured Vite API proxy.
 
-1. Open **Submit Incident** (`http://localhost:5173`) and click **"Demo Step 1: Initial Database Connection Timeout"**.
-2. Click **Analyze & Store in Hindsight**.
-   - IncidentMind checks Hindsight (no prior match yet), analyzes the `asyncpg` pool exhaustion logs via Groq, and confirms persistence in Hindsight.
-3. On the **AI Analysis** page, scroll to **Continuous Learning — Resolution Feedback**, click **"Fill Demo DB Pool Resolution"** (or enter your own), and click **Store Verified Outcome in Hindsight**.
-   - Root cause: `Incorrect connection pool configuration (max_pool_size=5, timeout=1500ms)`.
-   - Resolution: `Update DB_POOL_MAX_SIZE to 30, validate in staging, and restart checkout-service`.
-4. *(Optional Restart Test)* Stop and restart the FastAPI backend (`uvicorn`). Check **Incident History** — the first incident and its verified resolution are still loaded from Hindsight.
-5. Go back to **Submit Incident**, click **"Demo Step 2: Recurring Database Connection Timeout"**, and submit.
-   - Hindsight retrieves Incident #1 via `arecall`, Groq explains the similarity and prior root cause, and **Similar Historical Incidents** + **Recommended Solutions** highlight checking the connection pool configuration and applying the validated fix.
+## Live Hackathon Demo Scenario
 
----
+**Scenario: Recurring PostgreSQL Connection Pool Exhaustion**
+
+The demo demonstrates how IncidentMind uses previous incident memory to assist with a recurring incident.
+
+### Step 1: Submit the Initial Incident
+
+1. Open the Submit Incident page.
+2. Select **Demo Step 1: Initial Database Connection Timeout**.
+3. Click **Analyze & Store in Hindsight**.
+4. The backend analyzes the incident using Groq and stores the incident information in Hindsight.
+
+### Step 2: Record Resolution Feedback
+
+1. Open the AI Analysis page.
+2. Navigate to Continuous Learning — Resolution Feedback.
+3. Enter the verified resolution details.
+4. Record whether the recommendation worked.
+5. Submit the feedback to persist the outcome in Hindsight.
+
+**Demo root cause:**
+
+The PostgreSQL connection pool maximum size of 5 was insufficient for peak checkout-service request concurrency.
+
+**Recorded resolution:**
+
+The connection pool maximum size was increased to 15 after validating database connection capacity. The change was deployed to a canary and monitored. The waiting queue cleared and checkout requests recovered.
+
+### Step 3: Submit a Recurring Incident
+
+1. Return to Submit Incident.
+2. Select **Demo Step 2: Recurring Database Connection Timeout**.
+3. Submit the incident.
+4. IncidentMind recalls the previous matching incident from Hindsight.
+5. Groq uses the recalled context to generate analysis and recommendations.
+
+The Similar Historical Incidents section demonstrates the use of previous incident context.
+
+### Step 4: Inspect Persistent Memory
+
+Open Memory Insights to inspect stored incident records, feedback, tags, and memory-bank statistics.
+
+The demo verifies that incident records and feedback remain available through Hindsight persistence.
+
+**Note:** The recorded resolution is demo feedback data. IncidentMind provides recommendations and does not make actual production infrastructure changes.
+
+## API Endpoints
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/health` | Backend and integration health |
+| GET | `/api/incidents/samples` | Retrieve sample incidents |
+| POST | `/api/incidents` | Submit and analyze an incident |
+| GET | `/api/incidents` | List incidents |
+| GET | `/api/incidents/{incident_id}` | Retrieve incident details |
+| POST | `/api/incidents/{incident_id}/feedback` | Submit resolution feedback |
+| GET | `/api/memory/insights` | Retrieve memory insights |
+| POST | `/api/memory/reflect` | Query accumulated memory |
 
 ## Running Tests
 
+From the backend directory:
+
 ```bash
-cd backend
 pytest -v
 ```
 
@@ -167,5 +281,33 @@ For frontend production build verification:
 
 ```bash
 cd frontend
+npm install
 npm run build
 ```
+
+## Safety & Limitations
+
+- AI-generated root-cause hypotheses are recommendations, not guaranteed diagnoses.
+- Engineers must validate suggested resolutions before applying them.
+- No automatic production changes are executed.
+- Current Hindsight configuration uses chunk-based text retention.
+- Advanced graph retrieval, temporal retrieval, and automatic fact extraction are not enabled in the current demo configuration.
+- Natural-language memory reflection depends on available LLM provider capacity and API limits.
+
+## Future Improvements
+
+- Enable advanced Hindsight retrieval and fact extraction.
+- Improve memory-based incident ranking.
+- Add more incident categories and integrations.
+- Improve automated evaluation of resolution feedback.
+- Add richer incident analytics and reporting.
+
+## Repository
+
+**GitHub:** https://github.com/rasagnaburri-cyber/4.-IncidentMind-AI
+
+---
+
+**Built for HackWithHyderabad 4.0**
+
+*AI Agents That Learn Using Hindsight*
